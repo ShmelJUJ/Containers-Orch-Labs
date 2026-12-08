@@ -1,6 +1,6 @@
 # ЛР 1. Dockerfile для perf-bench
 
-В обоих образах работает `perf-bench` — самописный нагрузочный стенд для vLLM на Java 21 и JMeter.
+В обоих образах работает `perf-bench` — самописный нагрузочный стенд для vLLM на Java 21 и JMeter. [https://github.com/perf-bench-org/perf-bench]
 
 
 ## Плохие практики в Dockerfile
