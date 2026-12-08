@@ -1,0 +1,81 @@
+name: perf-bench-lab2
+
+services:
+  victoria-metrics:
+    image: victoriametrics/victoria-metrics:v1.102.0
+    container_name: lab2-victoria-metrics
+    command: ["-storageDataPath=/storage"]
+    ports:
+      - "127.0.0.1:8428:8428"
+    volumes:
+      - metrics:/storage
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8428/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    networks: [loadtest-net]
+
+  vmagent:
+    image: victoriametrics/vmagent:v1.102.0
+    container_name: lab2-vmagent
+    depends_on:
+      victoria-metrics:
+        condition: service_healthy
+    env_file: [.env]
+    extra_hosts: ["vllm:host-gateway"]
+    volumes:
+      - "${PERF_BENCH_DIR}/metrics-storage/vmagent-config.yml:/etc/vmagent/config.yml:ro"
+      - scrape-queue:/vmagentdata
+    command:
+      - "-promscrape.config=/etc/vmagent/config.yml"
+      - "-remoteWrite.url=http://victoria-metrics:8428/api/v1/write"
+      - "-remoteWrite.tmpDataPath=/vmagentdata"
+    networks: [loadtest-net]
+
+  init:
+    image: python:3.12-alpine
+    container_name: lab2-init
+    depends_on:
+      vmagent:
+        condition: service_started
+    env_file: [.env]
+    command: ["python", "-u", "/app/init.py"]
+    volumes:
+      - "./init.py:/app/init.py:ro"
+    networks: [loadtest-net]
+
+  loadtest:
+    build:
+      context: "${PERF_BENCH_DIR}"
+      dockerfile: "${LAB1_DOCKERFILE:-${PWD}/../lab1/Dockerfile}"
+    image: perf-bench/loadtest:lab2
+    container_name: lab2-loadtest
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    env_file: [.env]
+    extra_hosts: ["vllm:host-gateway"]
+    entrypoint:
+      - /bin/sh
+      - -ec
+      - |
+        export LT_VLLM_BASEURL="http://$${VLLM_HOST}:$${VLLM_PORT}"
+        export LT_TARGET_URL="$${LT_VLLM_BASEURL}/v1/chat/completions"
+        exec java -jar /app/loadtest.jar "$$@"
+      - loadtest
+    command: ["/config/test.properties"]
+    volumes:
+      - "${PERF_BENCH_DIR}/config:/config:ro"
+      - "${PERF_BENCH_DIR}/data:/data:ro"
+      - results:/results
+    networks: [loadtest-net]
+
+networks:
+  loadtest-net:
+    driver: bridge
+
+volumes:
+  metrics:
+  scrape-queue:
+  results:
