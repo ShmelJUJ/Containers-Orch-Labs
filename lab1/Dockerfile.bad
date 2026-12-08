@@ -9,4 +9,5 @@ COPY src ./src
 RUN mvn -B -ntp package
 RUN mkdir -p /config /data /results
 
+VOLUME ["/results"]
 ENTRYPOINT java -jar /build/target/loadtest.jar /config/test.properties

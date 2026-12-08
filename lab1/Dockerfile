@@ -21,6 +21,7 @@ RUN groupadd --gid 10001 load-user \
     && mkdir -p /config /data /results \
     && chown load-user:load-user /results
 
+VOLUME ["/results"]
 USER load-user
 ENTRYPOINT ["java", "-jar", "/app/loadtest.jar"]
 CMD ["/config/test.properties"]
