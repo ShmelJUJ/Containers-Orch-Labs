@@ -26,4 +26,7 @@
 - Для Nextcloud добавлены TCP-проверка liveness на порту `80` и HTTP-проверка readiness по пути `/status.php`.
 - В `lab3/README.md` описаны развёртывание и доступ к Nextcloud через NodePort и туннель Minikube, приведены скриншоты и ответы на дополнительные вопросы.
 
-Открытое замечание преподавателя — Deployment Nextcloud пока получает `POSTGRES_DB`, `POSTGRES_USER` и `POSTGRES_PASSWORD` из ConfigMap и Secret PostgreSQL. Эти переменные нужно продублировать в ресурсах Nextcloud и убрать ссылки на ресурсы PostgreSQL из `envFrom`.
+### Исправление по замечанию преподавателя
+
+- В `nextcloud-configmap` продублировано имя базы `POSTGRES_DB`, в `nextcloud-secret` — `POSTGRES_USER` и `POSTGRES_PASSWORD`.
+- Из `envFrom` в Deployment Nextcloud удалены ссылки на `postgres-configmap` и `postgres-secret`. Каждый Deployment использует только собственные ConfigMap и Secret.

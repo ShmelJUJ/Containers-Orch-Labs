@@ -51,7 +51,7 @@ minikube dashboard --url
 
 Из ConfigMap `postgres-configmap` удалены `POSTGRES_USER` и `POSTGRES_PASSWORD`. Для них создан Secret типа `Opaque` с именем `postgres-secret`. В ConfigMap оставлена переменная `POSTGRES_DB`.
 
-Deployment PostgreSQL получает настройки из ConfigMap и учётные данные из Secret через `envFrom`. В Deployment Nextcloud также изменены ссылки на источники этих переменных.
+Deployment PostgreSQL через `envFrom` получает имя базы из `postgres-configmap`, а имя пользователя и пароль — из `postgres-secret`.
 
 Ресурсы обновлены последовательно. После обновления Deployment PostgreSQL и Nextcloud оба Pod успешно запустились, установка Nextcloud завершилась.
 
@@ -63,16 +63,16 @@ Deployment PostgreSQL получает настройки из ConfigMap и уч
 
 ### 2. Перенос переменных Nextcloud в ConfigMap
 
-Создан отдельный ConfigMap `nextcloud-configmap` с переменными `NEXTCLOUD_UPDATE`, `ALLOW_EMPTY_PASSWORD`, `POSTGRES_HOST` и `NEXTCLOUD_TRUSTED_DOMAINS`. Имя и пароль администратора (`NEXTCLOUD_ADMIN_USER` и `NEXTCLOUD_ADMIN_PASSWORD`) помещены в `nextcloud-secret`.
+Deployment Nextcloud загружает переменные через `envFrom` из двух собственных ресурсов.
 
-В Deployment Nextcloud все переменные окружения загружаются через `envFrom` из четырёх объектов:
+| Ресурс | Переменные |
+| --- | --- |
+| ConfigMap `nextcloud-configmap` | `NEXTCLOUD_UPDATE`, `ALLOW_EMPTY_PASSWORD`, `NEXTCLOUD_TRUSTED_DOMAINS`, `POSTGRES_HOST`, `POSTGRES_DB` |
+| Secret `nextcloud-secret` | `NEXTCLOUD_ADMIN_USER`, `NEXTCLOUD_ADMIN_PASSWORD`, `POSTGRES_USER`, `POSTGRES_PASSWORD` |
 
-- `nextcloud-configmap`;
-- `postgres-configmap`;
-- `nextcloud-secret`;
-- `postgres-secret`.
+Имя базы и учётные данные PostgreSQL продублированы в ресурсах Nextcloud. При изменении этих параметров нужно обновить обе конфигурации. Для подключения к базе Nextcloud использует DNS-имя сервиса `postgres-service` из `POSTGRES_HOST`.
 
-После обновления ConfigMap, Secret и Deployment Nextcloud успешно выполнил установку. Оба Pod находились в состоянии `Running`.
+На скриншоте показан запуск до разделения источников конфигурации. Nextcloud успешно завершил установку, оба Pod находились в состоянии `Running`.
 
 ![Создание ConfigMap и обновление Nextcloud](screenshots/2.%20nextcloud%20conf.png)
 
