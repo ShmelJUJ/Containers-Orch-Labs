@@ -16,3 +16,14 @@
 - Настроены именованные тома для метрик, буфера `vmagent` и результатов тестирования. Конфигурация и датасет монтируются только для чтения.
 - Добавлен `.env.example` для настройки пути к `perf-bench` и адреса vLLM. Файлы `.env` исключены из Git через `.gitignore`.
 - В `lab2/README.md` описаны сервисы, их зависимости, сеть, тома, порядок запуска и ответы на вопросы лабораторной работы.
+
+## ЛР 3
+
+- Добавлены манифесты Deployment для PostgreSQL и Nextcloud в Minikube. Для обоих контейнеров заданы запросы и лимиты CPU и памяти.
+- Для подключения Nextcloud к PostgreSQL добавлен Service `postgres-service` на порту `5432`.
+- Учётные данные PostgreSQL перенесены из ConfigMap в `postgres-secret`. В `postgres-configmap` оставлено имя базы данных.
+- Настройки Nextcloud вынесены в `nextcloud-configmap`, учётные данные администратора — в `nextcloud-secret`.
+- Для Nextcloud добавлены TCP-проверка liveness на порту `80` и HTTP-проверка readiness по пути `/status.php`.
+- В `lab3/README.md` описаны развёртывание и доступ к Nextcloud через NodePort и туннель Minikube, приведены скриншоты и ответы на дополнительные вопросы.
+
+Открытое замечание преподавателя — Deployment Nextcloud пока получает `POSTGRES_DB`, `POSTGRES_USER` и `POSTGRES_PASSWORD` из ConfigMap и Secret PostgreSQL. Эти переменные нужно продублировать в ресурсах Nextcloud и убрать ссылки на ресурсы PostgreSQL из `envFrom`.
