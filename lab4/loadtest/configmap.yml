@@ -1,0 +1,32 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: loadtest-config
+  namespace: lab4
+  labels:
+    app.kubernetes.io/part-of: perf-bench
+    app.kubernetes.io/name: loadtest
+    environment: lab
+data:
+  VLLM_HOST: "host.minikube.internal"
+  VLLM_PORT: "18000"
+  test.properties: |
+    vm.url=http://victoria-metrics:8428
+    vm.settleSec=35
+
+    mode=flat
+    flat.rpm=10
+    flat.ramp=378
+    flat.hold=222
+
+    dataset.path=/data/prompts.csv
+    dataset.delimiter=,
+    dataset.seed=42
+
+    request.connectTimeoutSec=10
+    request.responseTimeoutSec=600
+
+    scoring.e2eSlaSec=360
+
+    run.id=
+    run.resultsDir=/results

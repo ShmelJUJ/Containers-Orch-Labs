@@ -1,0 +1,61 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: victoria-metrics
+  namespace: lab4
+  labels:
+    app.kubernetes.io/part-of: perf-bench
+    app.kubernetes.io/name: victoria-metrics
+    environment: lab
+spec: 
+  replicas: 1 
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: victoria-metrics
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/part-of: perf-bench
+        app.kubernetes.io/name: victoria-metrics
+        environment: lab
+    spec:
+      containers:
+        - name: victoria-metrics
+          image: victoriametrics/victoria-metrics:v1.102.0
+          args: ["-storageDataPath=/storage"]
+          ports:
+            - containerPort: 8428
+              name: http
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 3
+          volumeMounts:
+            - name: metrics-storage
+              mountPath: /storage
+      volumes:
+        - name: metrics-storage
+          persistentVolumeClaim:
+            claimName: victoria-metrics-pvc
+      

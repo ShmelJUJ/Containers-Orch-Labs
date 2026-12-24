@@ -1,0 +1,68 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: vmagent
+  namespace: lab4
+  labels:
+    app.kubernetes.io/part-of: perf-bench
+    app.kubernetes.io/name: vmagent
+    environment: lab
+spec: 
+  replicas: 1 
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: vmagent
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/part-of: perf-bench
+        app.kubernetes.io/name: vmagent
+        environment: lab
+    spec:
+      initContainers:
+        - name: validate-config
+          image: victoriametrics/vmagent:v1.102.0
+          args:
+            - "-promscrape.config=/etc/vmagent/config.yml"
+            - "-promscrape.config.dryRun"
+          resources:
+            requests:
+              cpu: 25m
+              memory: 32Mi
+            limits:
+              cpu: 100m
+              memory: 128Mi
+          volumeMounts:
+            - name: vmagent-config
+              mountPath: /etc/vmagent
+              readOnly: true
+      containers:
+        - name: vmagent
+          image: victoriametrics/vmagent:v1.102.0
+          args:
+            - "-promscrape.config=/etc/vmagent/config.yml"
+            - "-remoteWrite.url=http://victoria-metrics:8428/api/v1/write"
+            - "-remoteWrite.tmpDataPath=/vmagentdata"
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 250m
+              memory: 256Mi
+          volumeMounts:
+            - name: vmagent-config
+              mountPath: /etc/vmagent
+              readOnly: true
+            - name: scrape-queue
+              mountPath: /vmagentdata
+              readOnly: false
+      volumes:
+        - name: vmagent-config
+          configMap:
+            name: vmagent-config
+        - name: scrape-queue
+          emptyDir: {}
+      

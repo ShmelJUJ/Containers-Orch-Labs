@@ -30,3 +30,12 @@
 
 - В `nextcloud-configmap` продублировано имя базы `POSTGRES_DB`, в `nextcloud-secret` — `POSTGRES_USER` и `POSTGRES_PASSWORD`.
 - Из `envFrom` в Deployment Nextcloud удалены ссылки на `postgres-configmap` и `postgres-secret`. Каждый Deployment использует только собственные ConfigMap и Secret.
+
+## ЛР 4
+
+- Стенд нагрузочного тестирования из ЛР 2 перенесён в пространство имён `lab4` в Minikube. Добавлены три Deployment, два Service типа ClusterIP и Job для запуска `perf-bench`.
+- Для VictoriaMetrics настроены постоянный том и HTTP-пробы. В Deployment vmagent добавлен init-контейнер для проверки конфигурации из ConfigMap, для очереди метрик выделен `emptyDir`.
+- Для просмотра отчётов развёрнут собственный образ `benchmark-reports:lab4`. Job записывает результаты на общий PVC, веб-сервис подключает его только для чтения.
+- Профиль нагрузки, датасет и скрипт ожидания свежих метрик вынесены в три ConfigMap. Образ нагрузчика собирается по Dockerfile из ЛР 1.
+- Добавлен Docker Compose для запуска vLLM с Qwen3.5-4B в формате GGUF на GPU вне кластера.
+- В `lab4/README.md` описаны развёртывание стенда, проверка взаимодействия компонентов и результаты десятиминутного теста. Добавлены скриншоты до и после запуска Job.

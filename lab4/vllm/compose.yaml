@@ -1,0 +1,49 @@
+name: lab4-inference
+services:
+  vllm:
+    image: lab4/vllm-gguf:0.35.0
+    build:
+      context: .
+      dockerfile_inline: |
+        FROM vllm/vllm-openai:v0.35.0
+        ADD --checksum=sha256:32dc8ef72197c4b116abff62167b88076dfe2dea24e87047ad8608e06218329a https://codeload.github.com/vllm-project/vllm-gguf-plugin/zip/497542d12327a67f806345438238ea702cadd824 /tmp/gguf.zip
+        RUN python3 -m zipfile -e /tmp/gguf.zip /tmp/ && TORCH_CUDA_ARCH_LIST=12.0 MAX_JOBS=2 uv pip install --system --no-build-isolation --no-deps /tmp/vllm-gguf-plugin-497542d12327a67f806345438238ea702cadd824
+        RUN sed -i -E 's/from vllm.transformers_utils.configs.qwen3_5(_moe)? import/from transformers import/' /usr/local/lib/python*/dist-packages/vllm_gguf_plugin/weights_adapter/qwen3_5.py
+        # В текстовом режиме Qwen3.5 не нужен отдельный vision-проектор.
+        RUN sed -i '/^        files = self._prepare_model_files(model_config)/i\        if model_config.architecture == "Qwen3_5ForCausalLM":\n            model_config.hf_config = model_config.hf_config.get_text_config()' /usr/local/lib/python*/dist-packages/vllm_gguf_plugin/loader.py
+        RUN sed -i 's/Qwen3_5ForConditionalGeneration/Qwen3_5ForCausalLM/g' /usr/local/lib/python*/dist-packages/vllm_gguf_plugin/weights_adapter/qwen3_5.py
+    gpus: all
+    restart: "no"
+    shm_size: 2gb
+    ports:
+      - "127.0.0.1:18000:8000"
+    volumes:
+      - hf-cache:/root/.cache/huggingface
+    environment:
+      HF_HOME: /root/.cache/huggingface
+    command:
+      - unsloth/Qwen3.5-4B-GGUF:Q4_K_M
+      - --tokenizer
+      - Qwen/Qwen3.5-4B
+      - --served-model-name
+      - Qwen/Qwen3.5-4B
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8000"
+      - --enforce-eager
+      - --language-model-only
+      - --max-model-len
+      - "4096"
+      - --max-num-seqs
+      - "8"
+      - --gpu-memory-utilization
+      - "0.75"
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=4).close()"]
+      interval: 15s
+      timeout: 6s
+      start_period: 10m
+      retries: 4
+volumes:
+  hf-cache:

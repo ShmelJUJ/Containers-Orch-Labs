@@ -1,0 +1,18 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: benchmark-reports
+  namespace: lab4
+  labels:
+    app.kubernetes.io/part-of: perf-bench
+    app.kubernetes.io/name: benchmark-reports
+    environment: lab
+spec: 
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: benchmark-reports
+  ports:
+    - name: http
+      protocol: TCP
+      port: 80
+      targetPort: http

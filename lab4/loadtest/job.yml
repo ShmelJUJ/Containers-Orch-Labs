@@ -1,0 +1,99 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: loadtest
+  namespace: lab4
+  labels:
+    app.kubernetes.io/part-of: perf-bench
+    app.kubernetes.io/name: loadtest
+    environment: lab
+spec:
+  completions: 1
+  parallelism: 1
+  backoffLimit: 0
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/part-of: perf-bench
+        app.kubernetes.io/name: loadtest
+        environment: lab
+    spec:
+      restartPolicy: Never
+      initContainers:
+        - name: wait-for-metrics
+          image: python:3.12.10-slim
+          command: ["python", "-u", "/init/init.py"]
+          resources:
+            requests:
+              cpu: 25m
+              memory: 32Mi
+            limits:
+              cpu: 100m
+              memory: 64Mi
+          env:
+            - name: VLLM_HOST
+              valueFrom:
+                configMapKeyRef:
+                  name: loadtest-config
+                  key: VLLM_HOST
+            - name: VLLM_PORT
+              valueFrom:
+                configMapKeyRef:
+                  name: loadtest-config
+                  key: VLLM_PORT
+          volumeMounts:
+            - name: init-script
+              mountPath: /init
+              readOnly: true
+      containers:
+        - name: loadtest
+          image: perf-bench/loadtest:lab4
+          imagePullPolicy: IfNotPresent
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            limits:
+              cpu: 1
+              memory: 1Gi
+          env:
+            - name: VLLM_HOST
+              valueFrom:
+                configMapKeyRef:
+                  name: loadtest-config
+                  key: VLLM_HOST
+            - name: VLLM_PORT
+              valueFrom:
+                configMapKeyRef:
+                  name: loadtest-config
+                  key: VLLM_PORT
+            - name: LT_VLLM_BASEURL
+              value: "http://$(VLLM_HOST):$(VLLM_PORT)"
+            - name: LT_TARGET_URL
+              value: "$(LT_VLLM_BASEURL)/v1/chat/completions"
+          volumeMounts:
+            - name: loadtest-config
+              mountPath: /config
+              readOnly: true
+            - name: loadtest-dataset
+              mountPath: /data
+              readOnly: true
+            - name: results
+              mountPath: /results
+              readOnly: false
+      volumes:
+        - name: init-script
+          configMap:
+            name: loadtest-init
+        - name: loadtest-config
+          configMap: 
+            name: loadtest-config
+            items:
+              - key: test.properties
+                path: test.properties
+        - name: loadtest-dataset
+          configMap:
+            name: loadtest-dataset
+        - name: results
+          persistentVolumeClaim:
+            claimName: loadtest-results

@@ -1,0 +1,19 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: vmagent-config
+  namespace: lab4
+  labels:
+    app.kubernetes.io/part-of: perf-bench
+    app.kubernetes.io/name: vmagent
+    environment: lab
+data:
+  config.yml: |
+    global:
+      scrape_interval: 5s
+
+    scrape_configs:
+      - job_name: vllm
+        static_configs:
+          - targets:
+              - host.minikube.internal:18000
